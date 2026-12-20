@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>هنجيبها</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#ffffff; --ink:#1b2333; --muted:#6b7488;
+    --blue:#3b5bdb; --blue-soft:#e8edfd; --green:#1e9e5a; --green-soft:#e6f7ee;
+    --red:#d64545; --red-soft:#fdeaea; --line:#e3e7f0; --radius:16px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Segoe UI","Tahoma",system-ui,-apple-system,sans-serif;
+    font-size:17px; line-height:1.7;
+  }
+  .wrap{max-width:760px; margin:0 auto; padding:18px 16px 60px}
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 4px 18px;
+  }
+  .brand{font-weight:700; font-size:19px}
+  .brand span{color:var(--blue)}
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+    padding:22px; margin-bottom:16px; box-shadow:0 1px 2px rgba(16,24,40,.04);
+  }
+  h1{font-size:24px; margin:0 0 6px}
+  h2{font-size:19px; margin:0 0 14px}
+  .muted{color:var(--muted); font-size:15px}
+  label{display:block; font-size:15px; margin:14px 0 6px; color:var(--muted)}
+  input,select,textarea{
+    width:100%; padding:12px 14px; border:1px solid var(--line); border-radius:12px;
+    font:inherit; color:inherit; background:#fff; outline:none;
+  }
+  input:focus,select:focus,textarea:focus{border-color:var(--blue); box-shadow:0 0 0 3px var(--blue-soft)}
+  button{
+    font:inherit; cursor:pointer; border:0; border-radius:12px; padding:13px 20px;
+    background:var(--blue); color:#fff; font-weight:600; transition:.15s;
+  }
+  button:hover{filter:brightness(.95)}
+  button.ghost{background:#fff; color:var(--ink); border:1px solid var(--line); font-weight:500}
+  button.danger{background:var(--red-soft); color:var(--red)}
+  button.small{padding:8px 14px; font-size:14px; border-radius:10px}
+  .row{display:flex; gap:10px; flex-wrap:wrap}
+  .row > *{flex:1 1 160px}
+  .err{background:var(--red-soft); color:var(--red); padding:12px 14px; border-radius:12px; margin-top:14px; font-size:15px}
+  .ok{background:var(--green-soft); color:var(--green); padding:12px 14px; border-radius:12px; margin-top:14px; font-size:15px}
+
+  /* subjects */
+  .subject{
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:10px; cursor:pointer;
+    transition:.15s; background:#fff;
+  }
+  .subject:hover{border-color:var(--blue); background:var(--blue-soft)}
+  .subject .name{font-weight:600}
+  .pill{background:var(--blue-soft); color:var(--blue); border-radius:999px; padding:3px 12px; font-size:13px}
+
+  /* quiz */
+  .qhead{display:flex; justify-content:space-between; font-size:15px; color:var(--muted); margin-bottom:10px}
+  .bar{height:8px; background:#eef1f7; border-radius:99px; overflow:hidden; margin-bottom:22px}
+  .bar > div{height:100%; background:var(--blue); border-radius:99px; transition:width .25s}
+  .qtext{font-size:19px; font-weight:600; margin:0 0 18px; line-height:1.6}
+  .opt{
+    border:1.5px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:10px;
+    cursor:pointer; background:#fff; transition:.15s; display:flex; align-items:center; gap:10px;
+  }
+  .opt:hover{border-color:var(--blue)}
+  .opt.correct{border-color:var(--green); background:var(--green-soft); color:var(--green); font-weight:600}
+  .opt.wrong{border-color:var(--red); background:var(--red-soft); color:var(--red)}
+  .opt .mark{font-weight:700; font-size:18px; width:18px}
+  .opt.ltr{direction:ltr; text-align:left}
+  .feedback{margin:16px 0; font-weight:600}
+  .feedback.good{color:var(--green)}
+  .feedback.bad{color:var(--red)}
+  .explain{background:#f8fafc; border:1px dashed var(--line); border-radius:12px; padding:12px 14px; font-size:15px; color:var(--muted); margin-bottom:16px}
+  .score{font-size:52px; font-weight:800; color:var(--blue); line-height:1.2}
+
+  /* admin */
+  .tabs{display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap}
+  .tab{padding:10px 16px; border-radius:999px; background:#fff; border:1px solid var(--line); cursor:pointer; font-size:15px}
+  .tab.active{background:var(--blue); color:#fff; border-color:var(--blue)}
+  .list-item{border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:8px; display:flex; justify-content:space-between; gap:10px; align-items:center}
+  .list-item .meta{font-size:14px; color:var(--muted)}
+  .hidden{display:none !important}
+  .center{text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand"><span>هنجيبها</span></div>
+    <button class="ghost small hidden" id="logoutBtn">خروج</button>
+  </div>
+  <div id="app"></div>
+</div>
+
+<script>
+/* ---------- storage ---------- */
+const KEY = 'examPlatformDB_v1';
+const DEVICE_KEY = 'examPlatformDeviceId';
+
+function deviceId(){
+  let d = localStorage.getItem(DEVICE_KEY);
+  if(!d){ d = 'dev-' + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem(DEVICE_KEY, d); }
+  return d;
+}
+
+function seed(){
+  return {
+    students:[
+      {id:'s1', name:'خالد حسني محمد', code:'999', role:'admin', device:null, active:true},
+      {id:'s2', name:'خالد حسني محمد', code:'2570087', role:'student', device:null, active:true},
+      {id:'s3', name:'عمر عبد المنعم احمد', code:'2570189', role:'student', device:null, active:true},
+      {id:'s4', name:'محمد نبيل عبد العزيز', code:'2570250', role:'student', device:null, active:true},
+      {id:'s5', name:'مريم محمد محمد', code:'2570267', role:'student', device:null, active:true},
+      {id:'s6', name:'هشام اسامه مجاهد', code:'2570319', role:'student', device:null, active:true}
+    ],
+    subjects:[
+      {id:'sub1', name:'Expert Systems', visible:true}
+    ],
+    questions:[
+      {id:'q1', subjectId:'sub1', text:'What are the two core components of an expert system?',
+       options:['Knowledge base and inference engine','Compiler and database','Sensor and actuator','Editor and debugger'],
+       correct:0, explain:''},
+      {id:'q2', subjectId:'sub1', text:'Backward chaining starts from:',
+       options:['Known facts','A goal or hypothesis','The user interface','Training data'],
+       correct:1, explain:''},
+      {id:'q3', subjectId:'sub1', text:'Forward chaining is best described as:',
+       options:['Goal driven','Data driven','Random search','Manual reasoning'],
+       correct:1, explain:''},
+      {id:'q4', subjectId:'sub1', text:'The component that holds the rules in an expert system is the:',
+       options:['Working memory','Inference engine','Knowledge base','User interface'],
+       correct:2, explain:''}
+    ],
+    attempts:[]
+  };
+}
+
+function load(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(!raw){ const d = seed(); localStorage.setItem(KEY, JSON.stringify(d)); return d; }
+    return JSON.parse(raw);
+  }catch(e){ const d = seed(); localStorage.setItem(KEY, JSON.stringify(d)); return d; }
+}
+function save(){ localStorage.setItem(KEY, JSON.stringify(db)); }
+function uid(p){ return p + Math.random().toString(36).slice(2,8); }
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function isLatin(s){ return /^[\x00-\x7F\s]*$/.test(s); }
+
+let db = load();
+let session = null;     // {studentId, role}
+let view = 'login';     // login | home | quiz | result | admin
+let quiz = null;        // {subjectId, questions, index, answers, chosen}
+let adminTab = 'subjects';
+
+/* ---------- render ---------- */
+const app = document.getElementById('app');
+const logoutBtn = document.getElementById('logoutBtn');
+
+function render(){
+  logoutBtn.classList.toggle('hidden', !session);
+  if(!session) return renderLogin();
+  if(view === 'admin') return renderAdmin();
+  if(view === 'quiz') return renderQuiz();
+  if(view === 'result') return renderResult();
+  return renderHome();
+}
+
+function renderLogin(){
+  app.innerHTML = `
+    <div class="card">
+      <h1>تسجيل الدخول إلى منصة هنجيبها</h1>
+      <label>الاسم</label>
+      <input id="inName" placeholder="الاسم" autocomplete="name">
+      <label>الكود</label>
+      <input id="inCode" placeholder="الكود" inputmode="numeric" autocomplete="off">
+      <div id="loginMsg"></div>
+      <div style="margin-top:18px"><button id="loginBtn" style="width:100%">دخول</button></div>
+    </div>`;
+  document.getElementById('loginBtn').onclick = doLogin;
+  document.getElementById('inCode').onkeydown = e => { if(e.key === 'Enter') doLogin(); };
+}
+
+function doLogin(){
+  const name = document.getElementById('inName').value.trim();
+  const code = document.getElementById('inCode').value.trim();
+  const msg = document.getElementById('loginMsg');
+  if(!code){ msg.innerHTML = '<div class="err">اكتب الكود الأول.</div>'; return; }
+
+  const st = db.students.find(s => s.code === code);
+  if(!st){ msg.innerHTML = '<div class="err">الكود ده مش موجود. اتأكد من الكود أو كلم الأدمن.</div>'; return; }
+  if(st.active === false){ msg.innerHTML = '<div class="err">الحساب ده موقوف. كلم الأدمن.</div>'; return; }
+  if(name && st.name && name !== st.name && !st.name.includes(name) && !name.includes(st.name)){
+    msg.innerHTML = '<div class="err">الاسم مش مطابق للكود ده.</div>'; return;
+  }
+
+  if(st.role === 'student'){
+    const dev = deviceId();
+    if(st.device && st.device !== dev){
+      msg.innerHTML = '<div class="err">الكود ده مربوط بجهاز تاني. لو غيّرت موبايلك، كلم الأدمن يفك الربط.</div>';
+      return;
+    }
+    if(!st.device){ st.device = dev; save(); }
+  }
+
+  session = {studentId: st.id, role: st.role};
+  view = st.role === 'admin' ? 'admin' : 'home';
+  render();
+}
+
+function currentStudent(){ return db.students.find(s => s.id === session.studentId); }
+
+function renderHome(){
+  const st = currentStudent();
+  const subs = db.subjects.filter(s => s.visible);
+  app.innerHTML = `
+    <div class="card">
+      <h1>أهلاً ${esc(st.name.split(' ')[0])}</h1>
+      <p class="muted">اختار المادة</p>
+    </div>
+    <div class="card">
+      <h2>المواد</h2>
+      ${subs.length ? subs.map(s => {
+        const n = db.questions.filter(q => q.subjectId === s.id).length;
+        return `<div class="subject" data-sub="${s.id}">
+          <div class="name">${esc(s.name)}</div>
+          <div class="pill">${n} سؤال</div>
+        </div>`;
+      }).join('') : '<p class="muted">مفيش مواد لسه.</p>'}
+    </div>`;
+  app.querySelectorAll('.subject').forEach(el => {
+    el.onclick = () => startQuiz(el.dataset.sub);
+  });
+}
+
+function startQuiz(subjectId){
+  const qs = db.questions.filter(q => q.subjectId === subjectId);
+  if(!qs.length) return;
+  quiz = {subjectId, questions: qs, index:0, answers:[], chosen:null};
+  view = 'quiz';
+  render();
+}
+
+function renderQuiz(){
+  const q = quiz.questions[quiz.index];
+  const total = quiz.questions.length;
+  const score = quiz.answers.filter(a => a.correct).length;
+  const pct = Math.round((quiz.index) / total * 100);
+  const sub = db.subjects.find(s => s.id === quiz.subjectId);
+  const answered = quiz.chosen !== null;
+
+  app.innerHTML = `
+    <div class="card">
+      <div class="qhead">
+        <div>${esc(sub.name)}</div>
+        <div>سؤال ${quiz.index + 1} من ${total}، درجتك ${score}</div>
+      </div>
+      <div class="bar"><div style="width:${pct}%"></div></div>
+      <p class="qtext" dir="${isLatin(q.text) ? 'ltr' : 'rtl'}" style="${isLatin(q.text) ? 'text-align:left' : ''}">${esc(q.text)}</p>
+      ${q.options.map((o, i) => {
+        let cls = 'opt' + (isLatin(o) ? ' ltr' : '');
+        let mark = '';
+        if(answered){
+          if(i === q.correct){ cls += ' correct'; mark = '✓'; }
+          else if(i === quiz.chosen){ cls += ' wrong'; mark = '✗'; }
+        }
+        return `<div class="${cls}" data-i="${i}"><span class="mark">${mark}</span><span>${esc(o)}</span></div>`;
+      }).join('')}
+      ${answered ? `<div class="feedback ${quiz.answers[quiz.index].correct ? 'good':'bad'}">${quiz.answers[quiz.index].correct ? 'صح ✓' : 'غلط ✗ - الإجابة الصح متعلمة بالأخضر'}</div>` : ''}
+      ${answered && q.explain ? `<div class="explain">${esc(q.explain)}</div>` : ''}
+      ${answered ? `<button id="nextBtn" style="width:100%">${quiz.index + 1 === total ? 'شوف النتيجة' : 'السؤال التالي'}</button>` : ''}
+    </div>`;
+
+  if(!answered){
+    app.querySelectorAll('.opt').forEach(el => {
+      el.onclick = () => choose(parseInt(el.dataset.i, 10));
+    });
+  } else {
+    document.getElementById('nextBtn').onclick = nextQuestion;
+  }
+}
+
+function choose(i){
+  if(quiz.chosen !== null) return;
+  const q = quiz.questions[quiz.index];
+  quiz.chosen = i;
+  quiz.answers[quiz.index] = {questionId:q.id, chosen:i, correct:i === q.correct};
+  render();
+}
+
+function nextQuestion(){
+  if(quiz.index + 1 < quiz.questions.length){
+    quiz.index++;
+    quiz.chosen = null;
+    render();
+  } else {
+    const score = quiz.answers.filter(a => a.correct).length;
+    db.attempts.push({
+      id: uid('a-'), studentId: session.studentId, subjectId: quiz.subjectId,
+      score, total: quiz.questions.length, at: new Date().toISOString()
+    });
+    save();
+    quiz.finished = {score, total: quiz.questions.length};
+    view = 'result';
+    render();
+  }
+}
+
+function renderResult(){
+  const {score, total} = quiz.finished;
+  const pct = Math.round(score / total * 100);
+  app.innerHTML = `
+    <div class="card center">
+      <p class="muted">نتيجتك في ${esc(db.subjects.find(s => s.id === quiz.subjectId).name)}</p>
+      <div class="score">${score} / ${total}</div>
+      <p class="muted">${pct}%</p>
+      <div class="row" style="margin-top:22px">
+        <button id="againBtn">امتحن تاني</button>
+        <button class="ghost" id="backBtn">رجوع للمواد</button>
+      </div>
+    </div>`;
+  document.getElementById('againBtn').onclick = () => startQuiz(quiz.subjectId);
+  document.getElementById('backBtn').onclick = () => { view = 'home'; render(); };
+}
+
+/* ---------- admin ---------- */
+function renderAdmin(){
+  const tabs = [['subjects','المواد'],['questions','الأسئلة'],['students','الطلاب'],['results','النتائج']];
+  app.innerHTML = `
+    <div class="tabs">
+      ${tabs.map(([k,l]) => `<div class="tab ${adminTab===k?'active':''}" data-tab="${k}">${l}</div>`).join('')}
+    </div>
+    <div id="tabBody"></div>`;
+  app.querySelectorAll('.tab').forEach(el => el.onclick = () => { adminTab = el.dataset.tab; render(); });
+  document.getElementById('tabBody').innerHTML = adminBody();
+  bindAdmin();
+}
+
+function adminBody(){
+  if(adminTab === 'subjects') return adminSubjects();
+  if(adminTab === 'questions') return adminQuestions();
+  if(adminTab === 'students') return adminStudents();
+  return adminResults();
+}
+
+function adminSubjects(){
+  return `
+    <div class="card">
+      <h2>إضافة مادة</h2>
+      <label>اسم المادة</label>
+      <input id="subName" placeholder="مثال: Expert Systems">
+      <div style="margin-top:14px"><button id="addSub">إضافة</button></div>
+    </div>
+    <div class="card">
+      <h2>المواد (${db.subjects.length})</h2>
+      ${db.subjects.map(s => `
+        <div class="list-item">
+          <div>
+            <div>${esc(s.name)}</div>
+            <div class="meta">${db.questions.filter(q => q.subjectId === s.id).length} سؤال · ${s.visible ? 'ظاهرة' : 'مخفية'}</div>
+          </div>
+          <div class="row" style="flex:0 0 auto">
+            <button class="ghost small" data-toggle="${s.id}">${s.visible ? 'إخفاء' : 'إظهار'}</button>
+            <button class="danger small" data-delsub="${s.id}">حذف</button>
+          </div>
+        </div>`).join('') || '<p class="muted">مفيش مواد.</p>'}
+    </div>`;
+}
+
+function adminQuestions(){
+  const subOpts = db.subjects.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('');
+  return `
+    <div class="card">
+      <h2>إضافة سؤال</h2>
+      <label>المادة</label>
+      <select id="qSub">${subOpts}</select>
+      <label>نص السؤال</label>
+      <input id="qText" placeholder="نص السؤال">
+      ${[0,1,2,3].map(i => `<label>الاختيار ${i+1}</label><input id="qOpt${i}" placeholder="الاختيار ${i+1}">`).join('')}
+      <label>الإجابة الصح</label>
+      <select id="qCorrect">
+        <option value="0">الاختيار 1</option><option value="1">الاختيار 2</option>
+        <option value="2">الاختيار 3</option><option value="3">الاختيار 4</option>
+      </select>
+      <label>شرح (اختياري)</label>
+      <input id="qExplain" placeholder="ليه دي الإجابة الصح">
+      <div style="margin-top:16px"><button id="addQ">إضافة السؤال</button></div>
+    </div>
+    <div class="card">
+      <h2>الأسئلة (${db.questions.length})</h2>
+      ${db.questions.map(q => `
+        <div class="list-item">
+          <div>
+            <div dir="auto">${esc(q.text)}</div>
+            <div class="meta">${esc((db.subjects.find(s => s.id === q.subjectId)||{}).name || '')} · الصح: ${esc(q.options[q.correct])}</div>
+          </div>
+          <button class="danger small" data-delq="${q.id}">حذف</button>
+        </div>`).join('') || '<p class="muted">مفيش أسئلة.</p>'}
+    </div>`;
+}
+
+function adminStudents(){
+  return `
+    <div class="card">
+      <h2>إضافة طالب</h2>
+      <div class="row">
+        <div><label>الاسم</label><input id="stName" placeholder="اسم الطالب"></div>
+        <div><label>الكود</label><input id="stCode" placeholder="الكود"></div>
+      </div>
+      <div style="margin-top:14px"><button id="addSt">إضافة</button></div>
+    </div>
+    <div class="card">
+      <h2>الطلاب (${db.students.length})</h2>
+      ${db.students.map(s => `
+        <div class="list-item">
+          <div>
+            <div>${esc(s.name)} ${s.role === 'admin' ? '<span class="pill">أدمن</span>' : ''}</div>
+            <div class="meta">كود: ${esc(s.code)} · ${s.device ? 'مربوط بجهاز' : 'مش مربوط بجهاز'}</div>
+          </div>
+          <div class="row" style="flex:0 0 auto">
+            ${s.device ? `<button class="ghost small" data-reset="${s.id}">فك الربط</button>` : ''}
+            ${s.role === 'admin' ? '' : `<button class="danger small" data-delst="${s.id}">حذف</button>`}
+          </div>
+        </div>`).join('')}
+    </div>`;
+}
+
+function adminResults(){
+  const rows = db.attempts.slice().reverse();
+  return `
+    <div class="card">
+      <h2>النتائج (${rows.length})</h2>
+      ${rows.map(a => {
+        const st = db.students.find(s => s.id === a.studentId) || {name:'؟'};
+        const sub = db.subjects.find(s => s.id === a.subjectId) || {name:'؟'};
+        const d = new Date(a.at);
+        return `<div class="list-item">
+          <div>
+            <div>${esc(st.name)} - ${esc(sub.name)}</div>
+            <div class="meta">${d.toLocaleDateString('ar-EG')} ${d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})}</div>
+          </div>
+          <div class="pill">${a.score} / ${a.total}</div>
+        </div>`;
+      }).join('') || '<p class="muted">مفيش نتائج لسه.</p>'}
+    </div>`;
+}
+
+function bindAdmin(){
+  const addSub = document.getElementById('addSub');
+  if(addSub) addSub.onclick = () => {
+    const v = document.getElementById('subName').value.trim();
+    if(!v) return;
+    db.subjects.push({id: uid('sub'), name: v, visible: true}); save(); render();
+  };
+  app.querySelectorAll('[data-toggle]').forEach(el => el.onclick = () => {
+    const s = db.subjects.find(x => x.id === el.dataset.toggle); s.visible = !s.visible; save(); render();
+  });
+  app.querySelectorAll('[data-delsub]').forEach(el => el.onclick = () => {
+    const id = el.dataset.delsub;
+    db.subjects = db.subjects.filter(s => s.id !== id);
+    db.questions = db.questions.filter(q => q.subjectId !== id);
+    save(); render();
+  });
+
+  const addQ = document.getElementById('addQ');
+  if(addQ) addQ.onclick = () => {
+    const text = document.getElementById('qText').value.trim();
+    const opts = [0,1,2,3].map(i => document.getElementById('qOpt'+i).value.trim());
+    if(!text || opts.some(o => !o)) return alert('اكمل السؤال والاختيارات الأربعة.');
+    db.questions.push({
+      id: uid('q'), subjectId: document.getElementById('qSub').value, text,
+      options: opts, correct: parseInt(document.getElementById('qCorrect').value, 10),
+      explain: document.getElementById('qExplain').value.trim()
+    });
+    save(); render();
+  };
+  app.querySelectorAll('[data-delq]').forEach(el => el.onclick = () => {
+    db.questions = db.questions.filter(q => q.id !== el.dataset.delq); save(); render();
+  });
+
+  const addSt = document.getElementById('addSt');
+  if(addSt) addSt.onclick = () => {
+    const name = document.getElementById('stName').value.trim();
+    const code = document.getElementById('stCode').value.trim();
+    if(!name || !code) return alert('اكتب الاسم والكود.');
+    if(db.students.some(s => s.code === code)) return alert('الكود ده مستخدم بالفعل.');
+    db.students.push({id: uid('s'), name, code, role:'student', device:null, active:true});
+    save(); render();
+  };
+  app.querySelectorAll('[data-reset]').forEach(el => el.onclick = () => {
+    const s = db.students.find(x => x.id === el.dataset.reset); s.device = null; save(); render();
+  });
+  app.querySelectorAll('[data-delst]').forEach(el => el.onclick = () => {
+    db.students = db.students.filter(s => s.id !== el.dataset.delst); save(); render();
+  });
+}
+
+/* ---------- boot ---------- */
+logoutBtn.onclick = () => { session = null; view = 'login'; quiz = null; render(); };
+render();
+</script>
+</body>
+</html>
